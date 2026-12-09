@@ -41,20 +41,44 @@ const SEEDED_RIVALS: LeaderboardEntry[] = [
   { id: 'r8', name: 'Riko Pratama', score: 890, levelsCleared: 3, stars: 8 },
 ];
 
-export function initInstantBridge(): {
+export async function initInstantBridge(): Promise<{
   isInstantGames: boolean;
   fbPlayerName: string | null;
-} {
-  if (typeof window !== 'undefined' && window.FBInstant) {
-    try {
-      window.FBInstant.setLoadingProgress?.(100);
-      const name = window.FBInstant.player?.getName?.() ?? null;
-      return { isInstantGames: true, fbPlayerName: name };
-    } catch {
-      return { isInstantGames: false, fbPlayerName: null };
-    }
+}> {
+  if (typeof window === 'undefined' || !window.FBInstant) {
+    return { isInstantGames: false, fbPlayerName: null };
   }
-  return { isInstantGames: false, fbPlayerName: null };
+
+  // Outside an embedded Instant Games frame, skip blocking on initializeAsync
+  const isEmbedded = window.self !== window.top;
+  if (!isEmbedded) {
+    return { isInstantGames: false, fbPlayerName: null };
+  }
+
+  try {
+    const fb = window.FBInstant;
+    if (fb.initializeAsync) {
+      await Promise.race([
+        fb.initializeAsync(),
+        new Promise<void>((_, reject) =>
+          window.setTimeout(() => reject(new Error('FBInstant init timeout')), 2500)
+        ),
+      ]);
+    }
+    fb.setLoadingProgress?.(100);
+    if (fb.startGameAsync) {
+      await Promise.race([
+        fb.startGameAsync(),
+        new Promise<void>((_, reject) =>
+          window.setTimeout(() => reject(new Error('FBInstant start timeout')), 2500)
+        ),
+      ]);
+    }
+    const name = fb.player?.getName?.() ?? null;
+    return { isInstantGames: true, fbPlayerName: name };
+  } catch {
+    return { isInstantGames: false, fbPlayerName: null };
+  }
 }
 
 export function loadProgress(): PlayerProgress {
