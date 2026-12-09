@@ -112,7 +112,7 @@ export const LevelSelectView: React.FC<LevelSelectViewProps> = ({
                 onClick={() => handleTierChange(tier)}
                 className={`px-3.5 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-slate-800 text-white shadow-sm'
+                    ? 'bg-slate-800 text-white'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >

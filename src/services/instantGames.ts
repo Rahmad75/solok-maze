@@ -45,28 +45,22 @@ export async function initInstantBridge(): Promise<{
   isInstantGames: boolean;
   fbPlayerName: string | null;
 }> {
-  if (
-    typeof window === 'undefined' ||
-    !window.FBInstant ||
-    window.location.protocol === 'file:'
-  ) {
-    return { isInstantGames: false, fbPlayerName: null };
-  }
-
   try {
-    const fb = window.FBInstant;
-    if (fb.initializeAsync) {
-      await fb.initializeAsync();
+    if (typeof window !== 'undefined' && window.FBInstant) {
+      const fb = window.FBInstant;
+      if (fb.initializeAsync) {
+        await fb.initializeAsync().then(() => {
+          fb.setLoadingProgress?.(100);
+          return fb.startGameAsync?.();
+        });
+      }
+      const name = fb.player?.getName?.() ?? null;
+      return { isInstantGames: true, fbPlayerName: name };
     }
-    fb.setLoadingProgress?.(100);
-    if (fb.startGameAsync) {
-      await fb.startGameAsync();
-    }
-    const name = fb.player?.getName?.() ?? null;
-    return { isInstantGames: true, fbPlayerName: name };
   } catch {
-    return { isInstantGames: false, fbPlayerName: null };
+    // Fallback silently so game runs directly
   }
+  return { isInstantGames: false, fbPlayerName: null };
 }
 
 export function loadProgress(): PlayerProgress {
