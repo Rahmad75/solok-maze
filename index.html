@@ -19,13 +19,21 @@
     class="antialiased selection:bg-amber-500/30 selection:text-amber-100"
     style="background-color:#0b131e;color:#f1f5f9;margin:0;min-height:100vh;"
   >
-    <div id="root">
-      <div
-        style="min-height:100vh;display:flex;align-items:center;justify-content:center;background-color:#0b131e;color:#f1f5f9;font-family:system-ui,-apple-system,sans-serif;font-size:18px;font-weight:600;letter-spacing:0.08em;"
-      >
-        MEMUAT GAME...
-      </div>
+    <div
+      id="loading"
+      style="position:fixed;inset:0;background:#0b131e;color:white;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;font-size:22px;font-weight:600;letter-spacing:0.08em;z-index:9999"
+    >
+      MEMUAT GAME...
     </div>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      setTimeout(function () {
+        var el = document.getElementById('loading');
+        if (el) {
+          el.style.display = 'none';
+        }
+      }, 2000);
+    </script>
   </body>
 </html>

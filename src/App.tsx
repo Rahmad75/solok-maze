@@ -71,24 +71,20 @@ export function App() {
 
   const hintTimeoutRef = useRef<number | null>(null);
 
-  // Initialize Instant Games bridge & sound preference
+  // Initialize Instant Games bridge (non-blocking)
   useEffect(() => {
-    let mounted = true;
-    initInstantBridge().then((bridge) => {
-      if (!mounted) return;
-      setIsInstantGames(bridge.isInstantGames);
-      if (bridge.fbPlayerName) {
-        setProgress((prev) => {
-          if (prev.playerName !== 'You') return prev;
-          const updated = { ...prev, playerName: bridge.fbPlayerName! };
-          saveProgress(updated);
-          return updated;
-        });
-      }
+    const hasSdk = initInstantBridge((fbName) => {
+      setIsInstantGames(true);
+      setProgress((prev) => {
+        if (prev.playerName !== 'You') return prev;
+        const updated = { ...prev, playerName: fbName };
+        saveProgress(updated);
+        return updated;
+      });
     });
-    return () => {
-      mounted = false;
-    };
+    if (hasSdk) {
+      setIsInstantGames(true);
+    }
   }, []);
 
   useEffect(() => {

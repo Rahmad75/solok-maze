@@ -41,26 +41,42 @@ const SEEDED_RIVALS: LeaderboardEntry[] = [
   { id: 'r8', name: 'Riko Pratama', score: 890, levelsCleared: 3, stars: 8 },
 ];
 
-export async function initInstantBridge(): Promise<{
-  isInstantGames: boolean;
-  fbPlayerName: string | null;
-}> {
+export function initInstantBridge(
+  onPlayerName?: (name: string) => void
+): boolean {
+  let hasSdk = false;
   try {
     if (typeof window !== 'undefined' && window.FBInstant) {
+      hasSdk = true;
       const fb = window.FBInstant;
       if (fb.initializeAsync) {
-        await fb.initializeAsync().then(() => {
-          fb.setLoadingProgress?.(100);
-          return fb.startGameAsync?.();
-        });
+        fb.initializeAsync()
+          .then(function () {
+            try {
+              fb.setLoadingProgress?.(100);
+              fb.startGameAsync?.()
+                ?.then(function () {
+                  try {
+                    const el = document.getElementById('loading');
+                    if (el) el.style.display = 'none';
+                    const name = fb.player?.getName?.();
+                    if (name && onPlayerName) onPlayerName(name);
+                  } catch {
+                    // Ignore player read errors
+                  }
+                })
+                .catch(function () {});
+            } catch {
+              // Ignore startGameAsync errors
+            }
+          })
+          .catch(function () {});
       }
-      const name = fb.player?.getName?.() ?? null;
-      return { isInstantGames: true, fbPlayerName: name };
     }
   } catch {
-    // Fallback silently so game runs directly
+    // Ignore FBInstant errors so game starts directly
   }
-  return { isInstantGames: false, fbPlayerName: null };
+  return hasSdk;
 }
 
 export function loadProgress(): PlayerProgress {
