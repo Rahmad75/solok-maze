@@ -56,21 +56,11 @@ export async function initInstantBridge(): Promise<{
   try {
     const fb = window.FBInstant;
     if (fb.initializeAsync) {
-      await Promise.race([
-        fb.initializeAsync(),
-        new Promise<void>((_, reject) =>
-          window.setTimeout(() => reject(new Error('FBInstant init timeout')), 2000)
-        ),
-      ]);
+      await fb.initializeAsync();
     }
     fb.setLoadingProgress?.(100);
     if (fb.startGameAsync) {
-      await Promise.race([
-        fb.startGameAsync(),
-        new Promise<void>((_, reject) =>
-          window.setTimeout(() => reject(new Error('FBInstant start timeout')), 2000)
-        ),
-      ]);
+      await fb.startGameAsync();
     }
     const name = fb.player?.getName?.() ?? null;
     return { isInstantGames: true, fbPlayerName: name };

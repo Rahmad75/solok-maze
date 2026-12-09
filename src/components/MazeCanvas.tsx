@@ -60,7 +60,7 @@ export const MazeCanvas: React.FC<MazeCanvasProps> = ({
 
       const rect = container.getBoundingClientRect();
       const size = Math.max(240, Math.floor(Math.min(rect.width, rect.height)));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
       if (canvas.width !== size * dpr || canvas.height !== size * dpr) {
         canvas.width = size * dpr;
@@ -208,14 +208,11 @@ export const MazeCanvas: React.FC<MazeCanvasProps> = ({
       const playerR = Math.max(4, cellSize * 0.32);
 
       ctx.save();
-      ctx.shadowColor = theme.playerGlow;
-      ctx.shadowBlur = 12;
       ctx.fillStyle = theme.playerColor;
       ctx.beginPath();
       ctx.arc(px, py, playerR, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.shadowBlur = 0;
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = Math.max(1.5, cellSize * 0.09);
       ctx.stroke();
@@ -274,7 +271,7 @@ export const MazeCanvas: React.FC<MazeCanvasProps> = ({
   return (
     <div
       ref={containerRef}
-      className="relative flex items-center justify-center w-full aspect-square max-h-[640px] rounded-xl overflow-hidden border border-white/10 shadow-2xl select-none touch-none"
+      className="relative flex items-center justify-center w-full aspect-square max-h-[640px] rounded-xl overflow-hidden border border-white/10 select-none touch-none"
       style={{ backgroundColor: theme.boardBg }}
     >
       <canvas

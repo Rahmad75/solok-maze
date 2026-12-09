@@ -383,7 +383,7 @@ export function App() {
       style={{ background: theme.backdropStyle }}
     >
       {/* 3-Zone Top Bar Contract */}
-      <header className="border-b border-white/10 bg-slate-950/45 backdrop-blur-md">
+      <header className="border-b border-white/10 bg-slate-950/90">
         <div className="mx-auto max-w-[1160px] px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single text element wordmark */}
           <button
@@ -490,8 +490,8 @@ export function App() {
 
                   {/* Pause Overlay */}
                   {gameState === 'PAUSED' && (
-                    <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-slate-950/80 backdrop-blur-sm p-6">
-                      <div className="w-full max-w-xs p-6 rounded-xl bg-slate-900 border border-white/15 text-center shadow-2xl">
+                    <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-slate-950/90 p-6">
+                      <div className="w-full max-w-xs p-6 rounded-xl bg-slate-900 border border-white/15 text-center">
                         <h2 className="text-xl font-semibold text-white">
                           Game Paused
                         </h2>
@@ -520,8 +520,8 @@ export function App() {
 
                   {/* Round Summary Modal */}
                   {gameState === 'ROUND_SUMMARY' && roundResult && (
-                    <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-slate-950/85 backdrop-blur-sm p-4">
-                      <div className="w-full max-w-sm p-6 rounded-xl bg-slate-900 border border-white/15 text-center shadow-2xl">
+                    <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-slate-950/90 p-4">
+                      <div className="w-full max-w-sm p-6 rounded-xl bg-slate-900 border border-white/15 text-center">
                         <p className="text-xs font-medium text-emerald-400">
                           Level {maze.level} Complete
                         </p>
