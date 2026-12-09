@@ -45,13 +45,11 @@ export async function initInstantBridge(): Promise<{
   isInstantGames: boolean;
   fbPlayerName: string | null;
 }> {
-  if (typeof window === 'undefined' || !window.FBInstant) {
-    return { isInstantGames: false, fbPlayerName: null };
-  }
-
-  // Outside an embedded Instant Games frame, skip blocking on initializeAsync
-  const isEmbedded = window.self !== window.top;
-  if (!isEmbedded) {
+  if (
+    typeof window === 'undefined' ||
+    !window.FBInstant ||
+    window.location.protocol === 'file:'
+  ) {
     return { isInstantGames: false, fbPlayerName: null };
   }
 
@@ -61,7 +59,7 @@ export async function initInstantBridge(): Promise<{
       await Promise.race([
         fb.initializeAsync(),
         new Promise<void>((_, reject) =>
-          window.setTimeout(() => reject(new Error('FBInstant init timeout')), 2500)
+          window.setTimeout(() => reject(new Error('FBInstant init timeout')), 2000)
         ),
       ]);
     }
@@ -70,7 +68,7 @@ export async function initInstantBridge(): Promise<{
       await Promise.race([
         fb.startGameAsync(),
         new Promise<void>((_, reject) =>
-          window.setTimeout(() => reject(new Error('FBInstant start timeout')), 2500)
+          window.setTimeout(() => reject(new Error('FBInstant start timeout')), 2000)
         ),
       ]);
     }

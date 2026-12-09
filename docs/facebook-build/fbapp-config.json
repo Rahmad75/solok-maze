@@ -1,8 +1,7 @@
 {
   "instant_games": {
-    "platform_version": "RICH_GAMEPLAY",
     "orientation": "PORTRAIT",
-    "override_web_orientation": "LANDSCAPE",
-    "navigation_menu_version": "NAV_FLOATING"
+    "navigation_menu_version": "NAV_FLOATING",
+    "aspect_ratio": "PORTRAIT"
   }
 }
