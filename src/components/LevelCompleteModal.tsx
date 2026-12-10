@@ -22,6 +22,8 @@ import { LeaderboardEntry, PlayerProgress } from '../types/game';
 interface LevelCompleteModalProps {
   level: number;
   stars: 1 | 2 | 3;
+  levelPoints: number;
+  streakBonus: number;
   pointsEarned: number;
   timeFormatted: string;
   steps: number;
@@ -37,6 +39,8 @@ const SHARE_BASE_URL = 'https://solok-maze.vercel.app/';
 export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
   level,
   stars,
+  levelPoints,
+  streakBonus,
   pointsEarned,
   timeFormatted,
   steps,
@@ -48,10 +52,10 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
 }) => {
   const [loadingLb, setLoadingLb] = useState(true);
   const [topEntries, setTopEntries] = useState<LeaderboardEntry[]>(() =>
-    buildLeaderboard(progress).slice(0, 5)
+    buildLeaderboard(progress, 'weekly').slice(0, 5)
   );
   const [myRank, setMyRank] = useState<number>(() => {
-    const all = buildLeaderboard(progress);
+    const all = buildLeaderboard(progress, 'weekly');
     return Math.max(1, all.findIndex((e) => e.isCurrentUser) + 1);
   });
 
@@ -64,7 +68,7 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
 
   const platform = detectPlatform();
 
-  // Fast leaderboard load (max 2 seconds)
+  // Fast Season Mingguan leaderboard load (max 2 seconds)
   useEffect(() => {
     let active = true;
     setLoadingLb(true);
@@ -72,7 +76,7 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
       if (active) setLoadingLb(false);
     }, 2000);
 
-    loadFastLeaderboard(progress).then(({ entries, myRank: rank }) => {
+    loadFastLeaderboard(progress, 'weekly').then(({ entries, myRank: rank }) => {
       if (!active) return;
       window.clearTimeout(guardTimer);
       setTopEntries(entries.slice(0, 5));
@@ -144,7 +148,7 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
     onClaimBonusX2();
   };
 
-  const shareText = `Aku baru menyelesaikan Level ${level} di Solok Maze dengan total skor ${progress.totalScore.toLocaleString()} (Rank #${myRank})! Ayo coba kalahin skorku:`;
+  const shareText = `Aku baru menyelesaikan Level ${level} di Solok Maze dengan skor Season ${progress.weeklyScore.toLocaleString()} (Rank #${myRank})! Ayo coba kalahin skorku:`;
   const telegramShareHref = `https://t.me/share/url?url=${encodeURIComponent(
     SHARE_BASE_URL
   )}&text=${encodeURIComponent(shareText)}`;
@@ -157,7 +161,11 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
 
   const handleShareClick = async () => {
     if (platform === 'facebook') {
-      const shared = await shareViaFBInstant(level, progress.totalScore);
+      const shared = await shareViaFBInstant(
+        level,
+        progress.weeklyScore,
+        myRank
+      );
       if (shared) return;
     }
     if (platform === 'telegram' && window.Telegram?.WebApp?.openTelegramLink) {
@@ -170,27 +178,26 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(`${shareText} ${SHARE_BASE_URL}`);
-      setCopiedNotice(true);
-      window.setTimeout(() => setCopiedNotice(false), 2200);
     } catch {
-      setCopiedNotice(true);
-      window.setTimeout(() => setCopiedNotice(false), 2200);
+      // Ignore clipboard errors
     }
+    setCopiedNotice(true);
+    window.setTimeout(() => setCopiedNotice(false), 2200);
   };
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/90 p-4 overflow-y-auto">
       <div className="w-full max-w-md my-auto p-5 sm:p-6 rounded-xl bg-slate-900 border border-white/15 text-center">
         <p className="text-xs font-medium text-emerald-400">
-          Level {level} Selesai
+          Level {level} Selesai · Streak {progress.streak}x
         </p>
         <h2 className="mt-1 text-xl sm:text-2xl font-bold text-white">
-          Leaderboard &amp; Hasil
+          Leaderboard Season
         </h2>
 
         {/* Stars */}
         <div
-          className="mt-3 flex items-center justify-center gap-1.5"
+          className="mt-2.5 flex items-center justify-center gap-1.5"
           aria-label={`${stars} dari 3 bintang`}
         >
           {[1, 2, 3].map((idx) => (
@@ -205,12 +212,18 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
           ))}
         </div>
 
+        {/* Formula breakdown */}
+        <p className="mt-2 text-[11px] text-slate-400 font-mono-num">
+          Poin Level ({levelPoints}) + Streak ({streakBonus})
+          {bonusClaimed ? ` × 2 = +${pointsEarned * 2}` : ` = +${pointsEarned}`}
+        </p>
+
         {/* My Score, My Time, My Rank */}
-        <div className="mt-4 grid grid-cols-3 gap-2.5 py-3 border-y border-white/10 text-center">
+        <div className="mt-3 grid grid-cols-3 gap-2.5 py-3 border-y border-white/10 text-center">
           <div>
             <div className="text-[11px] text-slate-400">Skor Saya</div>
             <div className="mt-0.5 text-sm font-semibold text-amber-400 font-mono-num">
-              {progress.totalScore.toLocaleString()}
+              {progress.weeklyScore.toLocaleString()}
             </div>
             <div className="text-[11px] text-emerald-400 font-mono-num">
               +{bonusClaimed ? pointsEarned * 2 : pointsEarned}
@@ -231,7 +244,7 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
             <div className="mt-0.5 text-sm font-semibold text-white font-mono-num">
               #{myRank}
             </div>
-            <div className="text-[11px] text-slate-400">Global</div>
+            <div className="text-[11px] text-slate-400">Mingguan</div>
           </div>
         </div>
 
@@ -239,7 +252,7 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
         <div className="mt-4 text-left">
           <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
             <span className="font-medium text-slate-200">
-              Top 5 Leaderboard (Lokal + Global)
+              Top 5 Season Mingguan (Lokal + Global)
             </span>
             {loadingLb && <span className="text-amber-400">Memuat...</span>}
           </div>

@@ -21,14 +21,17 @@ import { TitleScreen } from './components/TitleScreen';
 import {
   calculateLevelScore,
   calculateStars,
+  calculateStreakBonus,
   findShortestPath,
   generateMaze,
   MAX_LEVEL,
 } from './engine/mazeGenerator';
 import { getThemeForLevel } from './engine/themes';
 import {
+  buildLeaderboard,
   initInstantBridge,
   loadProgress,
+  normalizeSeasonProgress,
   saveProgress,
 } from './services/instantGames';
 import { soundManager } from './services/sound';
@@ -64,6 +67,8 @@ export function App() {
   const [hintPath, setHintPath] = useState<Coord[]>([]);
   const [roundResult, setRoundResult] = useState<{
     stars: 1 | 2 | 3;
+    levelPoints: number;
+    streakBonus: number;
     pointsEarned: number;
     timeMs: number;
     steps: number;
@@ -136,16 +141,21 @@ export function App() {
     (finalSteps: number, finalTimeMs: number, usedHints: number) => {
       soundManager.playVictory();
       const stars = calculateStars(finalSteps, maze.optimalSteps, usedHints);
-      const pointsEarned = calculateLevelScore(
+      const levelPoints = calculateLevelScore(
         maze.level,
         maze.difficulty,
         stars,
         finalTimeMs
       );
+      const nextStreak = progress.streak + 1;
+      const streakBonus = calculateStreakBonus(nextStreak);
+      const totalEarned = levelPoints + streakBonus;
 
       setRoundResult({
         stars,
-        pointsEarned,
+        levelPoints,
+        streakBonus,
+        pointsEarned: totalEarned,
         timeMs: finalTimeMs,
         steps: finalSteps,
       });
@@ -153,7 +163,8 @@ export function App() {
       setGameState('ROUND_SUMMARY');
 
       setProgress((prev) => {
-        const existing = prev.completedLevels[maze.level];
+        const base = normalizeSeasonProgress(prev);
+        const existing = base.completedLevels[maze.level];
         const nextStars = existing
           ? (Math.max(existing.stars, stars) as 1 | 2 | 3)
           : stars;
@@ -164,23 +175,26 @@ export function App() {
           ? Math.min(existing.bestSteps, finalSteps)
           : finalSteps;
 
-        // Only award full score on first clear, or small improvement bonus
+        // First clear awards full level + streak points; replays award streak bonus + star upgrade delta
         const scoreDelta = existing
-          ? Math.max(0, (stars - existing.stars) * 75)
-          : pointsEarned;
+          ? Math.max(0, (stars - existing.stars) * 75) + streakBonus
+          : totalEarned;
 
         const nextUnlocked = Math.min(
           MAX_LEVEL,
-          Math.max(prev.highestUnlocked, maze.level + 1)
+          Math.max(base.highestUnlocked, maze.level + 1)
         );
 
-        const updated: PlayerProgress = {
-          ...prev,
+        const prelim: PlayerProgress = {
+          ...base,
           currentLevel: Math.min(MAX_LEVEL, maze.level + 1),
           highestUnlocked: nextUnlocked,
-          totalScore: prev.totalScore + scoreDelta,
+          totalScore: base.totalScore + scoreDelta,
+          weeklyScore: base.weeklyScore + scoreDelta,
+          dailyScore: base.dailyScore + scoreDelta,
+          streak: base.streak + 1,
           completedLevels: {
-            ...prev.completedLevels,
+            ...base.completedLevels,
             [maze.level]: {
               stars: nextStars,
               bestTimeMs: nextBestTime,
@@ -188,11 +202,18 @@ export function App() {
             },
           },
         };
+
+        const weeklyBoard = buildLeaderboard(prelim, 'weekly');
+        const newRank = weeklyBoard.findIndex((e) => e.isCurrentUser) + 1;
+        const updated: PlayerProgress = {
+          ...prelim,
+          lastPlayedWeeklyRank: newRank > 0 ? newRank : null,
+        };
         saveProgress(updated);
         return updated;
       });
     },
-    [maze]
+    [maze, progress.streak]
   );
 
   const attemptMove = useCallback(
@@ -457,6 +478,7 @@ export function App() {
             progress={progress}
             isInstantGames={isInstantGames}
             onUpdatePlayerName={handleUpdatePlayerName}
+            onReclaimRank={() => startOrResetLevel(progress.currentLevel)}
           />
         )}
 
@@ -521,6 +543,8 @@ export function App() {
                     <LevelCompleteModal
                       level={maze.level}
                       stars={roundResult.stars}
+                      levelPoints={roundResult.levelPoints}
+                      streakBonus={roundResult.streakBonus}
                       pointsEarned={roundResult.pointsEarned}
                       timeFormatted={formatTimer(roundResult.timeMs)}
                       steps={roundResult.steps}
@@ -532,10 +556,23 @@ export function App() {
                       }
                       onClaimBonusX2={() => {
                         setProgress((prev) => {
-                          const updated: PlayerProgress = {
-                            ...prev,
+                          const base = normalizeSeasonProgress(prev);
+                          const prelim: PlayerProgress = {
+                            ...base,
                             totalScore:
-                              prev.totalScore + roundResult.pointsEarned,
+                              base.totalScore + roundResult.pointsEarned,
+                            weeklyScore:
+                              base.weeklyScore + roundResult.pointsEarned,
+                            dailyScore:
+                              base.dailyScore + roundResult.pointsEarned,
+                          };
+                          const weeklyBoard = buildLeaderboard(prelim, 'weekly');
+                          const newRank =
+                            weeklyBoard.findIndex((e) => e.isCurrentUser) + 1;
+                          const updated: PlayerProgress = {
+                            ...prelim,
+                            lastPlayedWeeklyRank:
+                              newRank > 0 ? newRank : base.lastPlayedWeeklyRank,
                           };
                           saveProgress(updated);
                           return updated;

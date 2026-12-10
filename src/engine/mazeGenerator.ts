@@ -287,3 +287,8 @@ export function calculateLevelScore(
   const levelBonus = Math.min(200, Math.floor(level / 10));
   return base + starBonus + speedBonus + levelBonus;
 }
+
+export function calculateStreakBonus(streak: number): number {
+  if (streak <= 1) return 0;
+  return Math.min(10, streak - 1) * 25;
+}

@@ -2,6 +2,8 @@ export type GameState = 'TITLE_MENU' | 'PLAYING' | 'PAUSED' | 'ROUND_SUMMARY';
 
 export type ActiveTab = 'play' | 'levels' | 'leaderboard';
 
+export type LeaderboardPeriod = 'daily' | 'weekly' | 'all_time';
+
 export type DifficultyTier = 'Easy' | 'Medium' | 'Hard' | 'Expert';
 
 export interface CellWalls {
@@ -54,6 +56,12 @@ export interface PlayerProgress {
   currentLevel: number;
   highestUnlocked: number;
   totalScore: number;
+  weeklyScore: number;
+  dailyScore: number;
+  weeklyKey: string;
+  dailyKey: string;
+  streak: number;
+  lastPlayedWeeklyRank: number | null;
   soundEnabled: boolean;
   showTrail: boolean;
   completedLevels: Record<number, LevelRecord>;
