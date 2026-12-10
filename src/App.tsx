@@ -10,11 +10,11 @@ import {
   Pause,
   Play,
   RotateCcw,
-  Star,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { LeaderboardView } from './components/LeaderboardView';
+import { LevelCompleteModal } from './components/LevelCompleteModal';
 import { LevelSelectView } from './components/LevelSelectView';
 import { MazeCanvas } from './components/MazeCanvas';
 import { TitleScreen } from './components/TitleScreen';
@@ -68,6 +68,7 @@ export function App() {
     timeMs: number;
     steps: number;
   } | null>(null);
+  const [levelsCompletedSession, setLevelsCompletedSession] = useState<number>(0);
 
   const hintTimeoutRef = useRef<number | null>(null);
 
@@ -148,6 +149,7 @@ export function App() {
         timeMs: finalTimeMs,
         steps: finalSteps,
       });
+      setLevelsCompletedSession((c) => c + 1);
       setGameState('ROUND_SUMMARY');
 
       setProgress((prev) => {
@@ -514,74 +516,35 @@ export function App() {
                     </div>
                   )}
 
-                  {/* Round Summary Modal */}
+                  {/* Round Summary: Solok Studio Leaderboard + 3 Buttons */}
                   {gameState === 'ROUND_SUMMARY' && roundResult && (
-                    <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-slate-950/90 p-4">
-                      <div className="w-full max-w-sm p-6 rounded-xl bg-slate-900 border border-white/15 text-center">
-                        <p className="text-xs font-medium text-emerald-400">
-                          Level {maze.level} Complete
-                        </p>
-                        <h2 className="mt-1 text-2xl font-bold text-white">
-                          Maze Cleared
-                        </h2>
-
-                        <div
-                          className="mt-4 flex items-center justify-center gap-2"
-                          aria-label={`${roundResult.stars} out of 3 stars`}
-                        >
-                          {[1, 2, 3].map((idx) => (
-                            <Star
-                              key={idx}
-                              className={`w-7 h-7 ${
-                                idx <= roundResult.stars
-                                  ? 'fill-amber-400 text-amber-400'
-                                  : 'text-slate-700'
-                              }`}
-                            />
-                          ))}
-                        </div>
-
-                        <div className="mt-5 grid grid-cols-3 gap-3 py-3.5 border-y border-white/10 text-center">
-                          <div>
-                            <div className="text-xs text-slate-400">Time</div>
-                            <div className="mt-0.5 text-sm font-semibold text-white font-mono-num">
-                              {formatTimer(roundResult.timeMs)}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-xs text-slate-400">Steps</div>
-                            <div className="mt-0.5 text-sm font-semibold text-white font-mono-num">
-                              {roundResult.steps}/{maze.optimalSteps}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-xs text-slate-400">Score</div>
-                            <div className="mt-0.5 text-sm font-semibold text-amber-400 font-mono-num">
-                              +{roundResult.pointsEarned}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="mt-6 flex items-center gap-3">
-                          <button
-                            onClick={() => startOrResetLevel(maze.level)}
-                            className="flex-1 px-4 py-2.5 text-sm font-medium bg-slate-800 text-slate-100 rounded-lg hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                          >
-                            Play Again
-                          </button>
-                          <button
-                            onClick={() =>
-                              startOrResetLevel(
-                                Math.min(MAX_LEVEL, maze.level + 1)
-                              )
-                            }
-                            className="flex-1 px-4 py-2.5 text-sm font-semibold bg-amber-500 text-slate-950 rounded-lg hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                          >
-                            Next Level
-                          </button>
-                        </div>
-                      </div>
-                    </div>
+                    <LevelCompleteModal
+                      level={maze.level}
+                      stars={roundResult.stars}
+                      pointsEarned={roundResult.pointsEarned}
+                      timeFormatted={formatTimer(roundResult.timeMs)}
+                      steps={roundResult.steps}
+                      optimalSteps={maze.optimalSteps}
+                      progress={progress}
+                      shouldShowInterstitial={
+                        levelsCompletedSession > 0 &&
+                        levelsCompletedSession % 3 === 0
+                      }
+                      onClaimBonusX2={() => {
+                        setProgress((prev) => {
+                          const updated: PlayerProgress = {
+                            ...prev,
+                            totalScore:
+                              prev.totalScore + roundResult.pointsEarned,
+                          };
+                          saveProgress(updated);
+                          return updated;
+                        });
+                      }}
+                      onAdvanceNext={() =>
+                        startOrResetLevel(Math.min(MAX_LEVEL, maze.level + 1))
+                      }
+                    />
                   )}
                 </div>
               </div>
