@@ -16,7 +16,7 @@ import {
 import { LeaderboardView } from './components/LeaderboardView';
 import { LevelCompleteModal } from './components/LevelCompleteModal';
 import { LevelSelectView } from './components/LevelSelectView';
-import { MazeCanvas } from './components/MazeCanvas';
+import { BounceSignal, MazeCanvas } from './components/MazeCanvas';
 import { TitleScreen } from './components/TitleScreen';
 import {
   calculateLevelScore,
@@ -74,8 +74,10 @@ export function App() {
     steps: number;
   } | null>(null);
   const [levelsCompletedSession, setLevelsCompletedSession] = useState<number>(0);
+  const [bounceSignal, setBounceSignal] = useState<BounceSignal | null>(null);
 
   const hintTimeoutRef = useRef<number | null>(null);
+  const bounceIdRef = useRef<number>(0);
 
   // Initialize Instant Games bridge (non-blocking)
   useEffect(() => {
@@ -217,7 +219,7 @@ export function App() {
   );
 
   const attemptMove = useCallback(
-    (dx: number, dy: number) => {
+    (dx: number, dy: number, strength = 1) => {
       if (activeTab !== 'play' || gameState !== 'PLAYING') return;
 
       const cell = maze.grid[player.y][player.x];
@@ -228,7 +230,14 @@ export function App() {
         (dx === -1 && cell.left);
 
       if (blocked) {
-        soundManager.playBump();
+        soundManager.playBump(strength);
+        bounceIdRef.current += 1;
+        setBounceSignal({
+          id: bounceIdRef.current,
+          dx,
+          dy,
+          strength,
+        });
         return;
       }
 
@@ -398,11 +407,27 @@ export function App() {
 
   return (
     <div
-      className="min-h-screen flex flex-col text-slate-100 transition-colors duration-500"
+      className="relative min-h-screen flex flex-col text-slate-100 transition-colors duration-500"
       style={{ background: theme.backdropStyle }}
     >
+      {/* Lightweight ambient stars strictly at screen edges (never covering maze) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      >
+        <span className="absolute top-[11%] left-[2.5%] w-1 h-1 rounded-full bg-sky-200/45" />
+        <span className="absolute top-[22%] left-[4%] w-1.5 h-1.5 rounded-full bg-amber-200/40" />
+        <span className="absolute top-[48%] left-[1.8%] w-1 h-1 rounded-full bg-white/35" />
+        <span className="absolute top-[74%] left-[3.5%] w-1.5 h-1.5 rounded-full bg-sky-300/35" />
+        <span className="absolute bottom-[8%] left-[7%] w-1 h-1 rounded-full bg-white/40" />
+        <span className="absolute top-[13%] right-[3%] w-1.5 h-1.5 rounded-full bg-amber-200/40" />
+        <span className="absolute top-[34%] right-[2%] w-1 h-1 rounded-full bg-white/40" />
+        <span className="absolute top-[62%] right-[3.5%] w-1 h-1 rounded-full bg-sky-200/45" />
+        <span className="absolute bottom-[9%] right-[5%] w-1.5 h-1.5 rounded-full bg-amber-100/35" />
+      </div>
+
       {/* 3-Zone Top Bar Contract */}
-      <header className="border-b border-white/10 bg-slate-950/90">
+      <header className="relative z-10 border-b border-white/10 bg-slate-950/90">
         <div className="mx-auto max-w-[1160px] px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single text element wordmark */}
           <button
@@ -465,7 +490,7 @@ export function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1">
+      <main className="relative z-10 flex-1">
         {activeTab === 'levels' && (
           <LevelSelectView
             progress={progress}
@@ -505,6 +530,7 @@ export function App() {
                     theme={theme}
                     showTrail={progress.showTrail}
                     isPaused={gameState !== 'PLAYING'}
+                    bounceSignal={bounceSignal}
                     onStepDirection={attemptMove}
                   />
 
@@ -743,7 +769,7 @@ export function App() {
       </main>
 
       {/* Quiet Footer */}
-      <footer className="border-t border-white/10 py-4 px-4 sm:px-6 text-center text-xs text-slate-500">
+      <footer className="relative z-10 border-t border-white/10 py-4 px-4 sm:px-6 text-center text-xs text-slate-500">
         Solok Maze · Solok Studio
       </footer>
     </div>

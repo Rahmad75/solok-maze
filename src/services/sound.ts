@@ -43,24 +43,27 @@ class SoundManager {
     osc.stop(now + 0.055);
   }
 
-  playBump() {
+  playBump(intensity = 1) {
     const ctx = this.getContext();
     if (!ctx) return;
 
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(115, now);
-    osc.frequency.exponentialRampToValueAtTime(70, now + 0.07);
+    const clamped = Math.max(0.8, Math.min(1.6, intensity));
 
-    gain.gain.setValueAtTime(0.08, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(155, now);
+    osc.frequency.exponentialRampToValueAtTime(340 * clamped, now + 0.065);
+    osc.frequency.exponentialRampToValueAtTime(195, now + 0.16);
+
+    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.085);
+    osc.stop(now + 0.19);
   }
 
   playHint() {
