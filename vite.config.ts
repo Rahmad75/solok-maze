@@ -5,36 +5,33 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 function getGameDistributionHeadScript(gameId: string): string {
-  const safeId = JSON.stringify(gameId);
-  return `<script type="text/javascript">
-      window["GD_OPTIONS"] = {
-        "gameId": ${safeId},
-        "onEvent": function (event) {
-          switch (event.name) {
-            case "SDK_READY":
-              window.dispatchEvent(new CustomEvent("gd-sdk-ready"));
-              break;
-            case "SDK_GAME_PAUSE":
-              window.dispatchEvent(new CustomEvent("gd-game-pause"));
-              break;
-            case "SDK_GAME_START":
-              window.dispatchEvent(new CustomEvent("gd-game-start"));
-              break;
-            case "SDK_REWARDED_WATCH_COMPLETE":
-              window.dispatchEvent(new CustomEvent("gd-rewarded-complete"));
-              break;
-          }
-        }
-      };
-      (function (d, s, id) {
-        var js, fjs = d.getElementsByTagName(s)[0];
-        if (d.getElementById(id)) return;
-        js = d.createElement(s);
-        js.id = id;
-        js.src = "https://html5.api.gamedistribution.com/main.min.js";
-        fjs.parentNode.insertBefore(js, fjs);
-      })(document, "script", "gamedistribution-jssdk");
-    </script>`;
+  return `<script>
+window.GD_OPTIONS = {
+  "gameId": ${JSON.stringify(gameId)},
+  "onEvent": function(event) {
+    switch (event.name) {
+      case "SDK_GAME_START":
+        break;
+      case "SDK_GAME_PAUSE":
+        break;
+      case "SDK_GAME_CONTINUE":
+        break;
+      case "SDK_READY":
+        break;
+      case "SDK_ERROR":
+        break;
+    }
+  },
+};
+(function(d, s, id) {
+  var js, fjs = d.getElementsByTagName(s)[0];
+  if (d.getElementById(id)) return;
+  js = d.createElement(s);
+  js.id = id;
+  js.src = 'https://html5.api.gamedistribution.com/main.min.js';
+  fjs.parentNode.insertBefore(js, fjs);
+}(document, 'script', 'gamedistribution-jssdk'));
+</script>`;
 }
 
 function inlineSingleFileBuildPlugin(isGd: boolean, gdGameId: string): Plugin {

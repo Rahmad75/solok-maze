@@ -85,7 +85,6 @@ export function App() {
 
   const hintTimeoutRef = useRef<number | null>(null);
   const bounceIdRef = useRef<number>(0);
-  const adPausedRef = useRef<boolean>(false);
 
   // Initialize Instant Games bridge (non-blocking)
   useEffect(() => {
@@ -105,33 +104,6 @@ export function App() {
 
   useEffect(() => {
     soundManager.setEnabled(progress.soundEnabled);
-  }, [progress.soundEnabled]);
-
-  // GameDistribution SDK_GAME_PAUSE / SDK_GAME_START lifecycle listeners
-  useEffect(() => {
-    const handleGdPause = () => {
-      soundManager.setEnabled(false);
-      setGameState((prev) => {
-        if (prev === 'PLAYING') {
-          adPausedRef.current = true;
-          return 'PAUSED';
-        }
-        return prev;
-      });
-    };
-    const handleGdStart = () => {
-      soundManager.setEnabled(progress.soundEnabled);
-      if (adPausedRef.current) {
-        adPausedRef.current = false;
-        setGameState((prev) => (prev === 'PAUSED' ? 'PLAYING' : prev));
-      }
-    };
-    window.addEventListener('gd-game-pause', handleGdPause);
-    window.addEventListener('gd-game-start', handleGdStart);
-    return () => {
-      window.removeEventListener('gd-game-pause', handleGdPause);
-      window.removeEventListener('gd-game-start', handleGdStart);
-    };
   }, [progress.soundEnabled]);
 
   // Timer loop while playing

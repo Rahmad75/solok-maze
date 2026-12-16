@@ -7,18 +7,14 @@ import {
   Gift,
   Share2,
   Star,
-  Tv,
 } from 'lucide-react';
 import {
   buildLeaderboard,
   detectPlatform,
   loadFastLeaderboard,
-  preloadGDRewarded,
   shareViaFBInstant,
   tryNativeFBInterstitial,
   tryNativeFBRewarded,
-  tryNativeGDInterstitial,
-  tryNativeGDRewarded,
 } from '../services/instantGames';
 import { LeaderboardEntry, PlayerProgress } from '../types/game';
 
@@ -63,9 +59,6 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
   });
 
   const [bonusClaimed, setBonusClaimed] = useState(false);
-  const [adModal, setAdModal] = useState<
-    null | { type: 'interstitial' | 'rewarded'; secondsLeft: number }
-  >(null);
   const [showShareOptions, setShowShareOptions] = useState(false);
   const [copiedNotice, setCopiedNotice] = useState(false);
 
@@ -75,9 +68,6 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
   useEffect(() => {
     let active = true;
     setLoadingLb(true);
-    if (platform === 'gamedistribution') {
-      preloadGDRewarded();
-    }
     const guardTimer = window.setTimeout(() => {
       if (active) setLoadingLb(false);
     }, 2000);
@@ -94,26 +84,7 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
       active = false;
       window.clearTimeout(guardTimer);
     };
-  }, [progress, platform]);
-
-  // Ad countdown ticker for fallback Interstitial / Rewarded UI
-  useEffect(() => {
-    if (!adModal || adModal.secondsLeft <= 0) return;
-    const timer = window.setTimeout(() => {
-      setAdModal((prev) =>
-        prev ? { ...prev, secondsLeft: prev.secondsLeft - 1 } : null
-      );
-    }, 1000);
-    return () => window.clearTimeout(timer);
-  }, [adModal]);
-
-  // Auto-advance when fallback Interstitial hits 0
-  useEffect(() => {
-    if (adModal?.type === 'interstitial' && adModal.secondsLeft === 0) {
-      setAdModal(null);
-      onAdvanceNext();
-    }
-  }, [adModal, onAdvanceNext]);
+  }, [progress]);
 
   const handleLanjutClick = async () => {
     if (!shouldShowInterstitial) {
@@ -129,15 +100,18 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
       }
     }
 
-    if (platform === 'gamedistribution') {
-      const shownNative = await tryNativeGDInterstitial();
-      if (shownNative) {
-        onAdvanceNext();
-        return;
+    if (window.gdsdk && window.gdsdk.showAd) {
+      try {
+        const adPromise = window.gdsdk.showAd();
+        if (adPromise && typeof adPromise.catch === 'function') {
+          adPromise.catch(() => {});
+        }
+      } catch {
+        // Tetap lanjut ke level berikutnya jika SDK belum ready
       }
     }
 
-    setAdModal({ type: 'interstitial', secondsLeft: 3 });
+    onAdvanceNext();
   };
 
   const handleBonusClick = async () => {
@@ -152,26 +126,21 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
       }
     }
 
-    if (platform === 'gamedistribution') {
-      const status = await tryNativeGDRewarded();
-      if (status === 'completed') {
-        setBonusClaimed(true);
-        onClaimBonusX2();
-        return;
-      }
-      if (status === 'cancelled') {
-        return;
+    if (window.gdsdk && window.gdsdk.showAd) {
+      try {
+        window.gdsdk
+          .showAd('rewarded')
+          .then(function () {
+            setBonusClaimed(true);
+            onClaimBonusX2();
+          })
+          .catch(function () {
+            // Jangan beri bonus jika iklan gagal atau dibatalkan
+          });
+      } catch {
+        // Jangan beri bonus
       }
     }
-
-    setAdModal({ type: 'rewarded', secondsLeft: 5 });
-  };
-
-  const handleCompleteRewarded = () => {
-    if (adModal?.type !== 'rewarded' || adModal.secondsLeft > 0) return;
-    setAdModal(null);
-    setBonusClaimed(true);
-    onClaimBonusX2();
   };
 
   const shareText = `Aku baru menyelesaikan Level ${level} di Solok Maze dengan skor Season ${progress.weeklyScore.toLocaleString()} (Rank #${myRank})! Ayo coba kalahin skorku:`;
@@ -400,49 +369,6 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
           </div>
         )}
       </div>
-
-      {/* Interstitial / Rewarded Ad Overlay (Fallback for Web / Non-FB placement) */}
-      {adModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 p-4">
-          <div className="w-full max-w-sm p-6 rounded-xl bg-slate-900 border border-white/15 text-center">
-            <div className="mx-auto w-10 h-10 rounded-full bg-amber-500/15 flex items-center justify-center mb-3">
-              <Tv className="w-5 h-5 text-amber-400" />
-            </div>
-            <h3 className="text-lg font-semibold text-white">
-              {adModal.type === 'interstitial'
-                ? 'Iklan Interstitial'
-                : 'Iklan Rewarded (Bonus x2)'}
-            </h3>
-            <p className="mt-1.5 text-sm text-slate-400">
-              {adModal.type === 'interstitial'
-                ? 'Menyiapkan level berikutnya...'
-                : 'Tonton sampai selesai untuk menggandakan poin level ini.'}
-            </p>
-
-            <div className="mt-5 py-3 px-4 rounded-lg bg-slate-950/70 border border-white/10 font-mono-num text-xl font-bold text-amber-400">
-              {adModal.secondsLeft > 0 ? `${adModal.secondsLeft}d` : 'Selesai'}
-            </div>
-
-            {adModal.type === 'rewarded' && (
-              <div className="mt-5 flex items-center gap-2.5">
-                <button
-                  onClick={() => setAdModal(null)}
-                  className="flex-1 px-4 py-2 text-sm font-medium bg-slate-800 text-slate-300 rounded-lg hover:bg-slate-700 cursor-pointer"
-                >
-                  Tutup
-                </button>
-                <button
-                  onClick={handleCompleteRewarded}
-                  disabled={adModal.secondsLeft > 0}
-                  className="flex-1 px-4 py-2 text-sm font-semibold bg-amber-500 text-slate-950 rounded-lg hover:bg-amber-400 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-                >
-                  Klaim x2
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 };
