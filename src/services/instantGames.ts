@@ -64,6 +64,7 @@ interface GDOptions {
 }
 
 interface GDSDK {
+  gameStart?: () => void;
   showAd?: (adType?: 'interstitial' | 'rewarded' | 'display') => Promise<void>;
   preloadAd?: (adType: 'interstitial' | 'rewarded') => Promise<void>;
 }

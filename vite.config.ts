@@ -5,7 +5,22 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 function getGameDistributionHeadScript(gameId: string): string {
+  const readyText = `SDK: READY - Game ID ${gameId}`;
   return `<script>
+window.__gdSdkStatusText = "SDK: LOADING...";
+window.__gdGameStarted = false;
+function setGdStatus(text) {
+  window.__gdSdkStatusText = text;
+  var el = document.getElementById("gd-sdk-status");
+  if (el) { el.textContent = text; }
+}
+function tryGdGameStart() {
+  if (window.__gdGameStarted) return;
+  if (window.gdsdk && typeof window.gdsdk.gameStart === "function") {
+    window.__gdGameStarted = true;
+    try { window.gdsdk.gameStart(); } catch (e) {}
+  }
+}
 window.GD_OPTIONS = {
   "gameId": ${JSON.stringify(gameId)},
   "onEvent": function(event) {
@@ -17,8 +32,11 @@ window.GD_OPTIONS = {
       case "SDK_GAME_CONTINUE":
         break;
       case "SDK_READY":
+        setGdStatus(${JSON.stringify(readyText)});
+        tryGdGameStart();
         break;
       case "SDK_ERROR":
+        setGdStatus("SDK: ERROR");
         break;
     }
   },
@@ -32,6 +50,10 @@ window.GD_OPTIONS = {
   fjs.parentNode.insertBefore(js, fjs);
 }(document, 'script', 'gamedistribution-jssdk'));
 </script>`;
+}
+
+function getGameDistributionStatusHtml(): string {
+  return `<div id="gd-sdk-status" style="position:fixed;left:10px;bottom:10px;z-index:9998;pointer-events:none;font-family:monospace;font-size:11px;line-height:1.2;color:#cbd5e1;background:rgba(15,23,42,0.75);padding:4px 8px;border-radius:4px;border:1px solid rgba(255,255,255,0.14);">SDK: LOADING...</div><script>setGdStatus(window.__gdSdkStatusText);tryGdGameStart();</script>`;
 }
 
 function inlineSingleFileBuildPlugin(isGd: boolean, gdGameId: string): Plugin {
@@ -54,6 +76,7 @@ function inlineSingleFileBuildPlugin(isGd: boolean, gdGameId: string): Plugin {
           () => getGameDistributionHeadScript(gdGameId)
         );
         html = html.replace(/href="\/favicon\.png"/g, 'href="./favicon.png"');
+        html = html.replace('</body>', () => `${getGameDistributionStatusHtml()}</body>`);
       }
 
       // Inline all CSS assets if any were emitted

@@ -2,6 +2,20 @@
 <html lang="en">
   <head>
     <script>
+window.__gdSdkStatusText = "SDK: LOADING...";
+window.__gdGameStarted = false;
+function setGdStatus(text) {
+  window.__gdSdkStatusText = text;
+  var el = document.getElementById("gd-sdk-status");
+  if (el) { el.textContent = text; }
+}
+function tryGdGameStart() {
+  if (window.__gdGameStarted) return;
+  if (window.gdsdk && typeof window.gdsdk.gameStart === "function") {
+    window.__gdGameStarted = true;
+    try { window.gdsdk.gameStart(); } catch (e) {}
+  }
+}
 window.GD_OPTIONS = {
   "gameId": "d59bb49d5505400fad9011940aed6ef",
   "onEvent": function(event) {
@@ -13,8 +27,11 @@ window.GD_OPTIONS = {
       case "SDK_GAME_CONTINUE":
         break;
       case "SDK_READY":
+        setGdStatus("SDK: READY - Game ID d59bb49d5505400fad9011940aed6ef");
+        tryGdGameStart();
         break;
       case "SDK_ERROR":
+        setGdStatus("SDK: ERROR");
         break;
     }
   },
@@ -75,7 +92,7 @@ window.GD_OPTIONS = {
         }
       }, 2000);
     </script>
-  <script>var E3=Object.defineProperty;var w3=(ga,ll,Ia)=>ll in ga?E3(ga,ll,{enumerable:!0,configurable:!0,writable:!0,value:Ia}):ga[ll]=Ia;var x0=(ga,ll,Ia)=>w3(ga,typeof ll!="symbol"?ll+"":ll,Ia);(function(){"use strict";var ga={exports:{}},ll={},Ia={exports:{}},Yi={exports:{}};Yi.exports;var N0;function cS(){return N0||(N0=1,(function(x,h){/**
+  <div id="gd-sdk-status" style="position:fixed;left:10px;bottom:10px;z-index:9998;pointer-events:none;font-family:monospace;font-size:11px;line-height:1.2;color:#cbd5e1;background:rgba(15,23,42,0.75);padding:4px 8px;border-radius:4px;border:1px solid rgba(255,255,255,0.14);">SDK: LOADING...</div><script>setGdStatus(window.__gdSdkStatusText);tryGdGameStart();</script><script>var E3=Object.defineProperty;var w3=(ga,ll,Ia)=>ll in ga?E3(ga,ll,{enumerable:!0,configurable:!0,writable:!0,value:Ia}):ga[ll]=Ia;var x0=(ga,ll,Ia)=>w3(ga,typeof ll!="symbol"?ll+"":ll,Ia);(function(){"use strict";var ga={exports:{}},ll={},Ia={exports:{}},Yi={exports:{}};Yi.exports;var N0;function cS(){return N0||(N0=1,(function(x,h){/**
  * @license React
  * react.development.js
  *
