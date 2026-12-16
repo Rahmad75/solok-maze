@@ -17,6 +17,7 @@ import { LeaderboardView } from './components/LeaderboardView';
 import { LevelCompleteModal } from './components/LevelCompleteModal';
 import { LevelSelectView } from './components/LevelSelectView';
 import { BounceSignal, MazeCanvas } from './components/MazeCanvas';
+import { ScenicBackdrop } from './components/ScenicBackdrop';
 import { TitleScreen } from './components/TitleScreen';
 import {
   calculateLevelScore,
@@ -26,7 +27,7 @@ import {
   generateMaze,
   MAX_LEVEL,
 } from './engine/mazeGenerator';
-import { getThemeForLevel } from './engine/themes';
+import { BIOME_THEMES, getThemeForLevel } from './engine/themes';
 import {
   buildLeaderboard,
   initInstantBridge,
@@ -54,8 +55,14 @@ export function App() {
   const [activeLevel, setActiveLevel] = useState<number>(
     () => loadProgress().currentLevel
   );
+  const [themeOverrideId, setThemeOverrideId] = useState<string>('auto');
   const maze = useMemo(() => generateMaze(activeLevel), [activeLevel]);
-  const theme = useMemo(() => getThemeForLevel(activeLevel), [activeLevel]);
+  const theme = useMemo(
+    () =>
+      BIOME_THEMES.find((t) => t.id === themeOverrideId) ??
+      getThemeForLevel(activeLevel),
+    [activeLevel, themeOverrideId]
+  );
 
   const [player, setPlayer] = useState<Coord>(maze.start);
   const [visitedSet, setVisitedSet] = useState<Set<string>>(
@@ -410,21 +417,8 @@ export function App() {
       className="relative min-h-screen flex flex-col text-slate-100 transition-colors duration-500"
       style={{ background: theme.backdropStyle }}
     >
-      {/* Lightweight ambient stars strictly at screen edges (never covering maze) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-      >
-        <span className="absolute top-[11%] left-[2.5%] w-1 h-1 rounded-full bg-sky-200/45" />
-        <span className="absolute top-[22%] left-[4%] w-1.5 h-1.5 rounded-full bg-amber-200/40" />
-        <span className="absolute top-[48%] left-[1.8%] w-1 h-1 rounded-full bg-white/35" />
-        <span className="absolute top-[74%] left-[3.5%] w-1.5 h-1.5 rounded-full bg-sky-300/35" />
-        <span className="absolute bottom-[8%] left-[7%] w-1 h-1 rounded-full bg-white/40" />
-        <span className="absolute top-[13%] right-[3%] w-1.5 h-1.5 rounded-full bg-amber-200/40" />
-        <span className="absolute top-[34%] right-[2%] w-1 h-1 rounded-full bg-white/40" />
-        <span className="absolute top-[62%] right-[3.5%] w-1 h-1 rounded-full bg-sky-200/45" />
-        <span className="absolute bottom-[9%] right-[5%] w-1.5 h-1.5 rounded-full bg-amber-100/35" />
-      </div>
+      {/* Lightweight scenic backdrop & perimeter starlight (never covers maze) */}
+      <ScenicBackdrop themeId={theme.id} />
 
       {/* 3-Zone Top Bar Contract */}
       <header className="relative z-10 border-b border-white/10 bg-slate-950/90">
@@ -624,9 +618,24 @@ export function App() {
                       {maze.difficulty} · {maze.cols}×{maze.rows}
                     </span>
                   </div>
-                  <p className="mt-1 text-sm text-slate-400">
-                    {theme.name} — {theme.subtitle}
-                  </p>
+                  <div className="mt-1.5 flex items-center justify-between gap-3">
+                    <p className="text-sm text-slate-400">
+                      {theme.name} — {theme.subtitle}
+                    </p>
+                    <select
+                      aria-label="Background theme"
+                      value={themeOverrideId}
+                      onChange={(e) => setThemeOverrideId(e.target.value)}
+                      className="shrink-0 rounded-md bg-slate-800 border border-white/10 px-2 py-1 text-xs text-slate-200 focus:outline-none focus:border-amber-400 cursor-pointer"
+                    >
+                      <option value="auto">Auto Biome</option>
+                      {BIOME_THEMES.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
                   {/* Live HUD Meters */}
                   <div className="mt-5 grid grid-cols-3 gap-3 pt-4 border-t border-white/10">

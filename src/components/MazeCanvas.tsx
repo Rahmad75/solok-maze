@@ -72,10 +72,12 @@ export const MazeCanvas: React.FC<MazeCanvasProps> = ({
   const lastBounceIdRef = useRef<number>(0);
   const particlesRef = useRef<BounceParticle[]>([]);
 
-  // Pointer drag tracking with speed measurement
+  // Pointer drag tracking with speed measurement & tap-to-step
   const dragAnchorRef = useRef<{ x: number; y: number; time: number } | null>(
     null
   );
+  const pointerDownStartRef = useRef<{ x: number; y: number } | null>(null);
+  const didDragMoveRef = useRef<boolean>(false);
 
   useEffect(() => {
     if (prevLevelRef.current !== maze.level) {
@@ -586,11 +588,14 @@ export const MazeCanvas: React.FC<MazeCanvasProps> = ({
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (isPaused) return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    const now = performance.now();
     dragAnchorRef.current = {
       x: e.clientX,
       y: e.clientY,
-      time: performance.now(),
+      time: now,
     };
+    pointerDownStartRef.current = { x: e.clientX, y: e.clientY };
+    didDragMoveRef.current = false;
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -602,6 +607,7 @@ export const MazeCanvas: React.FC<MazeCanvasProps> = ({
 
     if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
 
+    didDragMoveRef.current = true;
     const dt = Math.max(12, now - dragAnchorRef.current.time);
     const dist = Math.hypot(dx, dy);
     const speed = dist / dt; // px per ms
@@ -619,7 +625,48 @@ export const MazeCanvas: React.FC<MazeCanvasProps> = ({
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
+
+    // Click / tap-to-step toward clicked cell when not dragged
+    if (
+      !isPaused &&
+      !didDragMoveRef.current &&
+      pointerDownStartRef.current &&
+      canvasRef.current
+    ) {
+      const moveDist = Math.hypot(
+        e.clientX - pointerDownStartRef.current.x,
+        e.clientY - pointerDownStartRef.current.y
+      );
+      if (moveDist < 10) {
+        const rect = canvasRef.current.getBoundingClientRect();
+        const size = rect.width;
+        const padding = Math.max(10, Math.floor(size * 0.025));
+        const innerSize = size - padding * 2;
+        const cellSize = innerSize / maze.cols;
+        const offsetX = padding;
+        const offsetY = padding + (innerSize - cellSize * maze.rows) / 2;
+
+        const clickedCol = Math.floor(
+          (e.clientX - rect.left - offsetX) / cellSize
+        );
+        const clickedRow = Math.floor(
+          (e.clientY - rect.top - offsetY) / cellSize
+        );
+        const dCol = clickedCol - player.x;
+        const dRow = clickedRow - player.y;
+
+        if (dCol !== 0 || dRow !== 0) {
+          if (Math.abs(dCol) >= Math.abs(dRow)) {
+            onStepDirection(Math.sign(dCol), 0, 1);
+          } else {
+            onStepDirection(0, Math.sign(dRow), 1);
+          }
+        }
+      }
+    }
+
     dragAnchorRef.current = null;
+    pointerDownStartRef.current = null;
   };
 
   return (
