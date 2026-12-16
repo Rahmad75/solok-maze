@@ -13,9 +13,12 @@ import {
   buildLeaderboard,
   detectPlatform,
   loadFastLeaderboard,
+  preloadGDRewarded,
   shareViaFBInstant,
   tryNativeFBInterstitial,
   tryNativeFBRewarded,
+  tryNativeGDInterstitial,
+  tryNativeGDRewarded,
 } from '../services/instantGames';
 import { LeaderboardEntry, PlayerProgress } from '../types/game';
 
@@ -72,6 +75,9 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
   useEffect(() => {
     let active = true;
     setLoadingLb(true);
+    if (platform === 'gamedistribution') {
+      preloadGDRewarded();
+    }
     const guardTimer = window.setTimeout(() => {
       if (active) setLoadingLb(false);
     }, 2000);
@@ -88,7 +94,7 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
       active = false;
       window.clearTimeout(guardTimer);
     };
-  }, [progress]);
+  }, [progress, platform]);
 
   // Ad countdown ticker for fallback Interstitial / Rewarded UI
   useEffect(() => {
@@ -123,6 +129,14 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
       }
     }
 
+    if (platform === 'gamedistribution') {
+      const shownNative = await tryNativeGDInterstitial();
+      if (shownNative) {
+        onAdvanceNext();
+        return;
+      }
+    }
+
     setAdModal({ type: 'interstitial', secondsLeft: 3 });
   };
 
@@ -134,6 +148,18 @@ export const LevelCompleteModal: React.FC<LevelCompleteModalProps> = ({
       if (shownNative) {
         setBonusClaimed(true);
         onClaimBonusX2();
+        return;
+      }
+    }
+
+    if (platform === 'gamedistribution') {
+      const status = await tryNativeGDRewarded();
+      if (status === 'completed') {
+        setBonusClaimed(true);
+        onClaimBonusX2();
+        return;
+      }
+      if (status === 'cancelled') {
         return;
       }
     }

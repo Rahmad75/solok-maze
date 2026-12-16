@@ -58,16 +58,28 @@ interface TelegramWebApp {
   openTelegramLink?: (url: string) => void;
 }
 
+interface GDOptions {
+  gameId: string;
+  onEvent?: (event: { name: string; message?: string; status?: string }) => void;
+}
+
+interface GDSDK {
+  showAd?: (adType?: 'interstitial' | 'rewarded' | 'display') => Promise<void>;
+  preloadAd?: (adType: 'interstitial' | 'rewarded') => Promise<void>;
+}
+
 declare global {
   interface Window {
     FBInstant?: FBInstantSDK;
+    GD_OPTIONS?: GDOptions;
+    gdsdk?: GDSDK;
     Telegram?: {
       WebApp?: TelegramWebApp;
     };
   }
 }
 
-export type PlatformKind = 'facebook' | 'telegram' | 'web';
+export type PlatformKind = 'facebook' | 'gamedistribution' | 'telegram' | 'web';
 
 export function getWibDayKey(nowMs: number = Date.now()): string {
   const d = new Date(nowMs + WIB_OFFSET_MS);
@@ -271,6 +283,9 @@ export function detectPlatform(): PlatformKind {
   if (typeof window === 'undefined') return 'web';
   if (window.FBInstant && window.location.protocol !== 'file:') {
     return 'facebook';
+  }
+  if (window.GD_OPTIONS || window.gdsdk) {
+    return 'gamedistribution';
   }
   if (window.Telegram?.WebApp?.initData) {
     return 'telegram';
@@ -573,5 +588,50 @@ export async function shareViaFBInstant(
     return true;
   } catch {
     return false;
+  }
+}
+
+export function preloadGDRewarded(): void {
+  try {
+    if (typeof window !== 'undefined' && typeof window.gdsdk?.preloadAd === 'function') {
+      window.gdsdk.preloadAd('rewarded').catch(() => {});
+    }
+  } catch {
+    // Ignore preload errors
+  }
+}
+
+export async function tryNativeGDInterstitial(): Promise<boolean> {
+  try {
+    if (typeof window === 'undefined' || typeof window.gdsdk?.showAd !== 'function') {
+      return false;
+    }
+    await window.gdsdk.showAd('interstitial');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function tryNativeGDRewarded(): Promise<
+  'completed' | 'cancelled' | 'unavailable'
+> {
+  if (typeof window === 'undefined' || typeof window.gdsdk?.showAd !== 'function') {
+    return 'unavailable';
+  }
+
+  let rewardGranted = false;
+  const onRewardComplete = () => {
+    rewardGranted = true;
+  };
+  window.addEventListener('gd-rewarded-complete', onRewardComplete);
+
+  try {
+    await window.gdsdk.showAd('rewarded');
+    return rewardGranted ? 'completed' : 'cancelled';
+  } catch {
+    return rewardGranted ? 'completed' : 'unavailable';
+  } finally {
+    window.removeEventListener('gd-rewarded-complete', onRewardComplete);
   }
 }
