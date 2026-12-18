@@ -17,7 +17,7 @@ function tryGdGameStart() {
   }
 }
 window.GD_OPTIONS = {
-  "gameId": "d59bb49d5505400fad9011940aed6ef",
+  "gameId": "d59bb49d5505400fad90111940aed6ef",
   "onEvent": function(event) {
     switch (event.name) {
       case "SDK_GAME_START":
@@ -27,7 +27,7 @@ window.GD_OPTIONS = {
       case "SDK_GAME_CONTINUE":
         break;
       case "SDK_READY":
-        setGdStatus("SDK: READY - Game ID d59bb49d5505400fad9011940aed6ef");
+        setGdStatus("SDK: READY - Game ID d59bb49d5505400fad90111940aed6ef");
         tryGdGameStart();
         break;
       case "SDK_ERROR":

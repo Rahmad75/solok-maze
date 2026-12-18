@@ -129,7 +129,7 @@ function inlineSingleFileBuildPlugin(isGd: boolean, gdGameId: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   const isGd = mode === 'gamedistribution';
-  const gdGameId = process.env.VITE_GD_GAME_ID || 'd59bb49d5505400fad9011940aed6ef';
+  const gdGameId = process.env.VITE_GD_GAME_ID || 'd59bb49d5505400fad90111940aed6ef';
 
   return {
     base: './',
